@@ -1,0 +1,774 @@
+
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usetheme{metropolis}
+\usefonttheme{professionalfonts}   % suppress Fira font warning on pdflatex
+\usepackage{appendixnumberbeamer}
+
+\definecolor{UIBlue}{HTML}{003F80}
+\definecolor{UIGold}{HTML}{F5A623}
+\definecolor{UILight}{HTML}{E8F0FC}
+\definecolor{TextDark}{HTML}{1A1A2E}
+\definecolor{DeltaRed}{HTML}{E63946}
+\definecolor{OmicronPurple}{HTML}{6A0572}
+\definecolor{VaccGreen}{HTML}{2D9CDB}
+
+\setbeamercolor{frametitle}{bg=UIBlue, fg=white}
+\setbeamercolor{title separator}{fg=UIGold}
+\setbeamercolor{progress bar}{fg=UIGold, bg=UILight}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=TextDark}
+\setbeamercolor{alerted text}{fg=UIGold}
+\setbeamercolor{example text}{fg=UIBlue}
+\setbeamercolor{block title}{bg=UIBlue, fg=white}
+\setbeamercolor{block body}{bg=UILight, fg=TextDark}
+\setbeamercolor{block title alerted}{bg=DeltaRed, fg=white}
+\setbeamercolor{block body alerted}{bg=DeltaRed!10, fg=TextDark}
+\setbeamercolor{footline}{bg=UIBlue!10, fg=UIBlue}
+
+\metroset{progressbar=frametitle, sectionpage=progressbar, numbering=fraction}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{./}{./figures/}}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shapes.geometric, positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fontawesome5}
+
+\setlength{\itemsep}{0pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\title{Pemodelan Matematis Penyebaran COVID-19 di Indonesia}
+\subtitle{Analisis Deterministik dan Stokastik terhadap Dampak Vaksinasi}
+\author{Ammar Hanafi \and Fariz Naufal Gustoro \and Rahmat Affandi \and Yohanes Nathael \and Zavier Raiyan Dana}
+\institute{Departemen Matematika, Universitas Indonesia}
+\date{2026}
+
+\newcommand{\highlight}[1]{\textbf{\textcolor{UIGold}{#1}}}
+
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth, ht=2.0ex, dp=0.8ex, leftskip=4mm, rightskip=4mm]{footline}
+    \scriptsize Pemodelan COVID-19 Indonesia \hfill
+    \insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ===== SLIDE 1: TITLE =====
+{
+\setbeamercolor{background canvas}{bg=UIBlue}
+\begin{frame}[plain]
+  \begin{columns}[c]
+    \begin{column}{0.70\textwidth}
+      \vspace{0.6cm}
+      {\color{UIGold}\rule{0.9\textwidth}{3pt}}\\[5pt]
+      {\color{white}\huge\bfseries Pemodelan Matematis\par}
+      {\color{white}\large Penyebaran COVID-19 di Indonesia\par}
+      \vspace{3pt}
+      {\color{UIGold}\rule{0.9\textwidth}{1.5pt}}\\[6pt]
+      {\color{UILight!90}\small Analisis Deterministik dan Stokastik\\terhadap Dampak Vaksinasi\par}
+      \vspace{10pt}
+      {\color{UILight}\scriptsize
+        Ammar Hanafi $\cdot$ Fariz Naufal Gustoro $\cdot$ Rahmat Affandi\\
+        Yohanes Nathael $\cdot$ Zavier Raiyan Dana\par}
+      \vspace{4pt}
+      {\color{UIGold!80}\tiny Departemen Matematika $\cdot$ Universitas Indonesia $\cdot$ 2026\par}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \begin{tikzpicture}[node distance=1.2cm]
+        \node[circle, fill=VaccGreen!80, text=white, minimum size=1.0cm, font=\bfseries\tiny] (S) at (0,1.8) {$S$};
+        \node[circle, fill=DeltaRed!90, text=white, minimum size=1.0cm, font=\bfseries\tiny] (I) at (0,0.6) {$I$};
+        \node[circle, fill=UIGold!90, text=TextDark, minimum size=1.0cm, font=\bfseries\tiny] (R) at (0,-0.6) {$R$};
+        \node[circle, fill=OmicronPurple!80, text=white, minimum size=1.0cm, font=\bfseries\tiny] (V) at (0,-1.8) {$V$};
+        \draw[-{Stealth[length=3pt]}, white, thick] (S)--(I) node[midway,right,font=\tiny,white]{$\beta$};
+        \draw[-{Stealth[length=3pt]}, white, thick] (I)--(R) node[midway,right,font=\tiny,white]{$\gamma$};
+        \draw[-{Stealth[length=3pt]}, white, thick] (S) to[bend right=45] node[midway,left,font=\tiny,white]{$v$} (V);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+}
+
+% ===== SLIDE 2: OUTLINE =====
+\begin{frame}{Outline Presentasi}
+  \small
+  \setbeamertemplate{section in toc}[sections numbered]
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% ============================================================
+\section{Pendahuluan}
+% ============================================================
+
+% ===== SLIDE: Latar Belakang A =====
+\begin{frame}{Latar Belakang (1/2): Konteks COVID-19}
+  \begin{block}{\faVirus\; Pandemi SARS-CoV-2 di Indonesia}
+    \begin{itemize}\setlength{\itemsep}{6pt}
+      \item Pandemi COVID-19 sejak akhir 2019 mengakibatkan krisis kesehatan global terbesar abad ke-21
+      \item Penularan utama melalui kontak antar-individu — mendorong perlunya analisis dinamika penyebaran
+      \item Indonesia mengalami \highlight{dua gelombang besar}:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textcolor{DeltaRed}{\textbf{Gelombang Delta}} — Juli 2021
+          \item \textcolor{OmicronPurple}{\textbf{Gelombang Omicron}} — Februari 2022
+        \end{itemize}
+      \item Program vaksinasi massal menjadi strategi utama pengendalian pandemi
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Latar Belakang B =====
+\begin{frame}{Latar Belakang (2/2): Urgensi Pemodelan}
+  \begin{block}{\faChartLine\; Model Matematis Epidemiologi}
+    \begin{itemize}\setlength{\itemsep}{6pt}
+      \item Memungkinkan representasi kuantitatif proses penularan dalam populasi
+      \item Dasar: model SIR Kermack-McKendrick (1927) — kompartemen S, I, R
+      \item Berkembang menjadi model SIRV (tambahan kompartemen vaksinasi)
+      \item Integrasi tiga pendekatan masih jarang dilakukan secara komprehensif:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textcolor{UIBlue}{\textbf{Deterministik}} (ODE-SIRV)
+          \item \textcolor{DeltaRed}{\textbf{Stokastik}} (Gillespie / Tau-Leaping)
+          \item \textcolor{OmicronPurple}{\textbf{Diskrit}} (Chain Binomial)
+        \end{itemize}
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Rumusan & Tujuan =====
+\begin{frame}{Rumusan Masalah \& Tujuan Penelitian}
+  \begin{block}{\faQuestion\; Rumusan Masalah}
+    \small Bagaimana memodelkan dinamika penyebaran COVID-19 di Indonesia dengan mempertimbangkan \highlight{pengaruh vaksinasi} serta mengevaluasi dampak intervensi melalui \highlight{pendekatan deterministik dan stokastik}?
+  \end{block}
+  \vspace{8pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faFlag\; Tujuan}
+        \small
+        \begin{enumerate}\setlength{\itemsep}{4pt}
+          \item Membangun \& menganalisis model SIRV deterministik
+          \item Mensimulasikan dinamika stokastik
+          \item Mengevaluasi probabilitas penularan (chain binomial)
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faCog\; Pendekatan}
+        \small
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item[\textcolor{UIGold}{\textbullet}] Model deterministik (SIRV-ODE)
+          \item[\textcolor{DeltaRed}{\textbullet}] Algoritma Gillespie \& Tau-Leaping
+          \item[\textcolor{OmicronPurple}{\textbullet}] Chain Binomial probabilistik
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+\section{Tinjauan Pustaka}
+% ============================================================
+
+% ===== SLIDE: Tinjauan A =====
+\begin{frame}{Model Deterministik \& Stokastik}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Model Deterministik (ODE)}
+        \small Sistem SIR klasik:
+        \begin{equation*}
+          \frac{dS}{dt} = -\beta \frac{SI}{N},\quad
+          \frac{dI}{dt} = \beta \frac{SI}{N} - \gamma I
+        \end{equation*}
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item[-] Perubahan kontinu, parameter konstan
+          \item[-] Menghasilkan \emph{satu} prediksi determinan
+          \item[-] Memungkinkan analisis titik kesetimbangan dan $R_0$
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Model Stokastik}
+        \small
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Memasukkan unsur \highlight{probabilitas} dalam penularan
+          \item Sangat berguna untuk populasi kecil atau awal wabah
+          \item Hasil simulasi berbeda-beda meski kondisi awal sama
+          \item Algoritma umum: \textbf{Gillespie (SSA)} dan \textbf{Tau-Leaping}
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Tinjauan B =====
+\begin{frame}{Chain Binomial \& Bilangan Reproduksi Dasar}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Chain Binomial}
+        \small Probabilitas infeksi efektif:
+        \begin{equation*}
+          p = 1 - (1-q)^{I_t}
+        \end{equation*}
+        \small $q$ = probabilitas kontak efektif, $I_t$ = individu infeksius.
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item[-] Model diskrit, kontak homogen
+          \item[-] Evaluasi dampak intervensi terhadap $q$
+          \item[-] Basis analisis distribusi per generasi
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bilangan Reproduksi Dasar ($R_0$)}
+        \begin{equation*}
+          \boxed{R_0 = \frac{\beta}{\gamma}}
+        \end{equation*}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item $R_0 > 1 \Rightarrow$ penyakit \textbf{menyebar} (endemik)
+          \item $R_0 < 1 \Rightarrow$ penyakit \textbf{punah} (DFE stabil)
+          \item $R_0 = 1$ \; titik kritis transisi
+          \item Vaksinasi menurunkan $R_0$ dengan mengurangi jumlah $S^*$
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Model SIRV =====
+% ===== SLIDE: Diagram SIRV =====
+\begin{frame}{Struktur Model SIRV}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=2.4cm, 
+      every node/.style={font=\bfseries\small},
+      box/.style={rectangle, rounded corners=8pt, draw=UIBlue, fill=UILight, 
+                  text width=1.4cm, align=center, minimum height=0.9cm, ultra thick},
+      arr/.style={-{Stealth[length=6pt]}, UIBlue, ultra thick},
+      death/.style={-{Stealth[length=4pt]}, gray!70, thick, dashed},
+      labl/.style={font=\scriptsize\bfseries, text=UIBlue, fill=white, inner sep=1.5pt, rounded corners=2pt},
+    ]
+      % Nodes
+      \node[box] (S) {$S$\\{\tiny Susceptible}};
+      \node[box, right=of S] (I) {$I$\\{\tiny Infected}};
+      \node[box, right=of I] (R) {$R$\\{\tiny Removed}};
+      \node[box, below=1.0cm of S] (V) {$V$\\{\tiny Vaccinated}};
+
+      % Flows
+      \draw[arr] (S) -- (I) node[midway, labl] {$\beta \frac{SI}{N}$};
+      \draw[arr] (I) -- (R) node[midway, labl] {$\gamma I$};
+      \draw[arr] (S) -- (V) node[midway, left=4pt, labl] {$vS$};
+
+      % Birth
+      \draw[arr, UIBlue!40] ([xshift=-1.0cm]S.west) -- (S.west) node[midway, above, font=\tiny, UIBlue!70] {$\mu N$};
+
+      % Deaths
+      \draw[death] (S.north) -- +(0,0.5) node[above, font=\tiny, gray] {$\mu S$};
+      \draw[death] (I.north) -- +(0,0.5) node[above, font=\tiny, gray] {$\mu I$};
+      \draw[death] (R.north) -- +(0,0.5) node[above, font=\tiny, gray] {$\mu R$};
+      \draw[death] (V.south) -- +(0,-0.5) node[below, font=\tiny, gray] {$\mu V$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{10pt}
+  \begin{block}{Dinamika Aliran Populasi}
+    \scriptsize
+    Diagram di atas merepresentasikan transisi antar kompartemen. Program vaksinasi memindahkan individu dari $S$ ke $V$, sedangkan infeksi memindahkan individu dari $S$ ke $I$.
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Persamaan SIRV =====
+% ===== SLIDE: Persamaan SIRV =====
+\begin{frame}[shrink=5]{Formulasi Matematis Model SIRV}
+  \begin{block}{Sistem Persamaan Diferensial (ODE)}
+    \small
+    \begin{align*}
+      \frac{dS}{dt} &= \mu N - \beta \frac{SI}{N} - vS - \mu S \\
+      \frac{dI}{dt} &= \beta \frac{SI}{N} - (\gamma + \mu) I \\
+      \frac{dR}{dt} &= \gamma I - \mu R \quad
+      \frac{dV}{dt} = vS - \mu V
+    \end{align*}
+  \end{block}
+  \vspace{4pt}
+  \begin{block}{Keterangan Parameter}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{clX}
+      \toprule
+      \textbf{Simbol} & \textbf{Deskripsi} & \textbf{Detail Epidemiologis} \\
+      \midrule
+      $\beta$ & Laju Transmisi & Probabilitas penularan per kontak antar individu \\
+      $\gamma$ & Laju Pemulihan & Kebalikan dari durasi rata-rata periode infeksius \\
+      $\mu$ & Laju Demografi & Asumsi laju kelahiran dan kematian alami yang seimbang \\
+      $v$ & Laju Vaksinasi & Laju pemberian dosis lengkap bagi populasi rentan \\
+      \bottomrule
+    \end{tabularx}
+  \end{block}
+\end{frame}
+
+% ============================================================
+\section{Eksplorasi Data}
+% ============================================================
+
+% ===== SLIDE: Statistika Deskriptif =====
+% ===== SLIDE: Statistika Deskriptif =====
+\begin{frame}[shrink=10]{Statistika Deskriptif (1.029 hari)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{table}
+        \caption{\small Statistika Kasus Harian COVID-19 Indonesia}
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{lccc}
+          \toprule
+          \textbf{Statistik} & \textbf{Positif} & \textbf{Sembuh} & \textbf{Meninggal}\\
+          \midrule
+          Mean    & 6.527  & 6.351  & 156\\
+          Std Dev & 10.545 & 9.708  & 301\\
+          Min     & 0      & 0      & 0\\
+          Median  & 3.300  & 3.501  & 58\\
+          Max     & \textcolor{DeltaRed}{\textbf{64.718}} & 61.361 & \textcolor{DeltaRed}{\textbf{2.069}}\\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{alertblock}{Catatan Utama}
+        \small
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item SD $\approx 1{,}6\times$ Mean — variabilitas \textbf{sangat tinggi}
+          \item Mencerminkan dua lonjakan besar pandemi
+          \item Puncak kasus positif harian: \textbf{64.718} (Omicron, Feb 2022)
+          \item Puncak kematian harian: \textbf{2.069} (Delta, Jul 2021)
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Tren Harian =====
+\begin{frame}{Visualisasi: Tren Harian COVID-19}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{tren harian covid 19.png}
+  \end{center}
+  {\scriptsize\centering
+    Puncak \textcolor{DeltaRed}{\textbf{Delta}} (Jul 2021) dan \textcolor{OmicronPurple}{\textbf{Omicron}} (Feb 2022).
+    Kasus Omicron lebih tinggi, namun kematian \textbf{jauh lebih rendah} berkat vaksinasi.\par}
+\end{frame}
+
+% ===== SLIDE: Kumulatif =====
+\begin{frame}{Visualisasi: Dinamika Kumulatif}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{dinamika kumulatif covid 19.png}
+  \end{center}
+  {\scriptsize\centering
+    Dominasi area hijau (Sembuh) — total kasus mendekati \textbf{7 juta} di akhir 2022.
+    Area merah (Meninggal) dan kuning (Dirawat) sangat tipis secara persentase.\par}
+\end{frame}
+
+% ===== SLIDE: Progres Vaksinasi =====
+\begin{frame}{Visualisasi: Progres Kumulatif Vaksinasi}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{progres kumulatif vaksinasi.png}
+  \end{center}
+  {\scriptsize\centering
+    Akselerasi masif mulai \textbf{Juli 2021}. Dosis pertama: $>$\textbf{200 juta}.
+    Dosis kedua: $\sim$\textbf{175 juta} dosis pada akhir periode.\par}
+\end{frame}
+
+% ============================================================
+\section{Model Deterministik SIRV}
+% ============================================================
+
+% ===== SLIDE: DFE & R0 =====
+\begin{frame}[shrink=6]{Analisis Kestabilan: DFE \& $R_0$}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Disease-Free Equilibrium (DFE)}
+        \small Pada kondisi $I=0$, titik tetap:
+        \begin{equation*}
+          S^* = \frac{\mu N}{v+\mu}, \quad V^* = \frac{vN}{v+\mu}
+        \end{equation*}
+        Jacobian subsistem infeksi pada DFE:
+        \begin{equation*}
+          J_{DFE} = \beta\frac{\mu}{v+\mu} - (\gamma+\mu)
+        \end{equation*}
+        DFE \textbf{stabil} $\Leftrightarrow$ $\lambda < 0$ $\Leftrightarrow$ $R_0 < 1$
+      \end{block}
+      \vspace{6pt}
+      \begin{block}{Next Generation Matrix}
+        \begin{equation*}
+          R_0 = \frac{\beta\,\mu}{(v+\mu)(\gamma+\mu)}
+        \end{equation*}
+      \end{block}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Garis Batas $R_0$}
+        \begin{center}
+          \begin{tikzpicture}
+            \draw[thick, gray!40] (0,0)--(4,0);
+            \draw[thick, VaccGreen] (0,0.1)--(2,0.1);
+            \draw[thick, DeltaRed] (2,0.1)--(4,0.1);
+            \node[below, font=\scriptsize] at (2,-0.05) {$R_0 = 1$};
+            \node[VaccGreen, font=\tiny\bfseries] at (1,0.32) {Punah ($R_0<1$)};
+            \node[DeltaRed, font=\tiny\bfseries] at (3,0.32) {Endemik ($R_0>1$)};
+            \fill[UIGold] (2.48,0.1) circle (3pt);
+            \node[UIGold, font=\tiny\bfseries, above] at (2.48,0.20) {\textbf{1,248}};
+          \end{tikzpicture}
+        \end{center}
+      \end{block}
+      \vspace{4pt}
+      \small Vaksinasi ($v$) menekan $R_0$ dengan mengurangi $S^*$ di titik kesetimbangan. Penyakit punah jika $v \uparrow$ atau $\beta \downarrow$ hingga $R_0 < 1$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Estimasi Parameter A (metode + tabel) =====
+% ===== SLIDE: Estimasi Parameter A (metode) =====
+\begin{frame}{Metode Estimasi Parameter}
+  \begin{block}{Algoritma Levenberg-Marquardt (LMA)}
+    \small
+    \begin{itemize}\setlength{\itemsep}{8pt}
+      \item \textbf{Non-linear Least Squares} (NLLS): prosedur untuk mengestimasi parameter dengan meminimalkan jumlah kuadrat residu antara data observasi dan prediksi model.
+      \item Algoritma \textbf{Levenberg-Marquardt}:
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Kombinasi metode \textit{gradient descent} dan \textit{Gauss-Newton}.
+          \item Adaptif dan stabil dalam menangani parameter non-linear pada model SIRV.
+          \item Menjamin konvergensi yang cepat meskipun tebakan awal parameter jauh dari nilai sesungguhnya.
+        \end{itemize}
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Estimasi Parameter B (tabel) =====
+\begin{frame}{Hasil Estimasi Parameter SIRV}
+  \begin{table}
+    \centering
+    \small
+    \caption{\small Parameter Optimal via Algoritma LMA}
+    \setlength{\tabcolsep}{12pt}
+    \begin{tabular}{clc}
+      \toprule
+      \textbf{Parameter} & \textbf{Deskripsi} & \textbf{Nilai Estimasi}\\
+      \midrule
+      $\beta$ & Laju Transmisi   & 0,5160\\
+      $\gamma$& Laju Pemulihan   & 0,1316\\
+      $\mu$   & Laju Demografi   & 0,0014\\
+      $v$     & Laju Vaksinasi   & 0,0030\\
+      \midrule
+      $R_0$   & Reproduksi Dasar & \highlight{1,2483}\\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{10pt}
+  \begin{alertblock}{Interpretasi Kritis}
+    \scriptsize
+    Nilai $R_0 = 1,248 > 1$ mengindikasikan bahwa penyakit akan tetap ada di populasi (mencapai titik endemik) meskipun intervensi vaksinasi telah berjalan.
+  \end{alertblock}
+\end{frame}
+
+% ===== SLIDE: Estimasi Parameter B (fitting plot) =====
+\begin{frame}{Estimasi Parameter: Fitting Model SIRV}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{fitting model sirv terhadap data covid-19.png}
+  \end{center}
+  {\scriptsize\centering Kurva fitting model SIRV (garis) terhadap data observasi harian COVID-19 Indonesia. Parameter optimal diperoleh dari minimasi NLLS menggunakan algoritma Levenberg-Marquardt.\par}
+\end{frame}
+
+% ===== SLIDE: Interpretasi R0 =====
+\begin{frame}{Interpretasi Hasil Estimasi}
+  \begin{alertblock}{$R_0 = 1{,}248 > 1$ $\Rightarrow$ Sistem Menuju Endemik}
+    \small $\beta = 0{,}516 \gg \gamma = 0{,}132$ — tekanan infeksi masih lebih kuat dari laju pemulihan meski vaksinasi berjalan.
+  \end{alertblock}
+  \vspace{10pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Implikasi Deterministik}
+        \small
+        \begin{itemize}\setlength{\itemsep}{5pt}
+          \item Penyakit \textbf{tidak akan hilang} sepenuhnya dari populasi
+          \item Sistem bergerak menuju titik kesetimbangan \textbf{endemik stabil}
+          \item Kurva $I(t)$ tidak mencapai nol secara mutlak
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Syarat Kepunahan}
+        \small
+        \begin{itemize}\setlength{\itemsep}{5pt}
+          \item $R_0 < 1$ hanya tercapai jika laju vaksinasi $v$ \textbf{ditingkatkan signifikan}
+          \item \textbf{Atau} laju transmisi $\beta$ ditekan melalui intervensi non-farmasi
+          \item Kombinasi keduanya paling efektif
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Dinamika SIRV (gambar) =====
+\begin{frame}{Dinamika Jangka Panjang Model SIRV}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{dinamika model sirv.png}
+  \end{center}
+  {\scriptsize\centering Proyeksi kompartemen SIRV berdasarkan parameter estimasi optimal.\par}
+\end{frame}
+
+% ===== SLIDE: Dinamika SIRV (analisis) =====
+\begin{frame}{Analisis Kompartemen Model SIRV}
+  \begin{block}{Perilaku Setiap Kompartemen}
+    \begin{itemize}\setlength{\itemsep}{8pt}
+      \item \textcolor{VaccGreen}{\textbf{$S$ — Susceptible (Biru):}} Penurunan bertahap — individu berpindah ke $I$ (terinfeksi) atau $V$ (divaksinasi)
+      \item \textcolor{DeltaRed}{\textbf{$I$ — Infected (Merah):}} Mencapai puncak awal, lalu menurun lambat menuju nilai endemik. \textbf{Tidak mencapai nol} karena $R_0 > 1$
+      \item \textcolor{OmicronPurple}{\textbf{$V$ — Vaccinated (Ungu):}} Akumulasi kontinu individu terlindungi via dosis kedua (laju $v = 0{,}003$)
+      \item \textcolor{UIGold}{\textbf{$R$ — Removed (Hijau):}} Akumulasi individu yang sembuh dari infeksi primer
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ============================================================
+\section{Model Stokastik}
+% ============================================================
+
+% ===== SLIDE: Formulasi Stokastik =====
+\begin{frame}{Formulasi Model Stokastik SIRV}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{8 Kejadian \& Propensitasnya}
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{llc}
+          \toprule
+          \textbf{Kejadian} & \textbf{Transisi} & \textbf{Propensitas}\\
+          \midrule
+          Kelahiran $S$ & $S \to S{+}1$ & $\mu N$\\
+          Infeksi baru  & $(S,I)\to(S{-}1,I{+}1)$ & $\beta SI/N$\\
+          Pemulihan     & $I\to R$ & $\gamma I$\\
+          Vaksinasi     & $S\to V$ & $vS$\\
+          Kematian $S$  & $S\to S{-}1$ & $\mu S$\\
+          Kematian $I$  & $I\to I{-}1$ & $\mu I$\\
+          Kematian $R$  & $R\to R{-}1$ & $\mu R$\\
+          Kematian $V$  & $V\to V{-}1$ & $\mu V$\\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Algoritma Gillespie (SSA)}
+        \small
+        \begin{enumerate}\setlength{\itemsep}{4pt}
+          \item Hitung total propensitas $a_0 = \sum a_j$
+          \item Sampel waktu tunggu: $\tau \sim \text{Exp}(a_0)$
+          \item Pilih kejadian $j$ dengan peluang $a_j/a_0$
+          \item Perbarui state sistem
+          \item Ulangi hingga $t_{\max}$
+        \end{enumerate}
+      \end{block}
+      \vspace{6pt}
+      \begin{block}{Tau-Leaping}
+        \small Approksimasi lebih cepat — beberapa kejadian dieksekusi dalam satu langkah $\tau$.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Gillespie hasil =====
+\begin{frame}{Simulasi Gillespie: 100 Run}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{perbandingan model deterministik vs stokastik.png}
+  \end{center}
+  {\scriptsize\centering 100 simulasi Gillespie (biru tipis) vs.\ model deterministik (garis tebal). Fluktuasi acak terlihat jelas namun tren tetap konsisten.\par}
+\end{frame}
+
+% ===== SLIDE: Gillespie analisis =====
+\begin{frame}{Interpretasi Hasil Simulasi Stokastik}
+  \begin{block}{Temuan Kunci dari 100 Run Gillespie}
+    \begin{itemize}\setlength{\itemsep}{8pt}
+      \item Setiap jalur biru = satu simulasi — lintasan \textbf{berbeda-beda} akibat sifat probabilistik infeksi dan pemulihan
+      \item \highlight{Tren utama} seluruh run berfluktuasi di sekitar rata-rata deterministik — konsistensi yang kuat
+      \item Beberapa run: puncak infeksi \textbf{lebih tinggi} atau \textbf{lebih lambat} dibanding deterministik
+      \item Nilai $R_0 \approx 1{,}25$ konsisten di \textbf{kedua pendekatan} (deterministik \& stokastik)
+      \item Variabilitas menunjukkan ketidakpastian inheren dalam proses penularan nyata
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Tau-Leaping =====
+\begin{frame}{Simulasi Tau-Leaping}
+  \begin{center}
+    \includegraphics[width=0.80\textwidth, height=0.62\textheight, keepaspectratio]{tauleaping1.png}
+  \end{center}
+  {\scriptsize\centering Tau-Leaping: approksimasi Gillespie yang lebih efisien. Hasil konsisten pada skala populasi besar dengan variabilitas yang terjaga.\par}
+\end{frame}
+
+% ============================================================
+\section{Chain Binomial}
+% ============================================================
+
+% ===== SLIDE: Chain Binomial A =====
+\begin{frame}[shrink=4]{Chain Binomial: Formulasi}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Model Diskrit Probabilistik}
+        \small Probabilitas seorang rentan tertular:
+        \begin{equation*}
+          p = 1 - (1-q)^{I_t}
+        \end{equation*}
+        $q$ = probabilitas kontak efektif\\
+        $I_t$ = individu infeksius saat waktu $t$\\[6pt]
+        Infeksi baru mengikuti distribusi Binomial:
+        \begin{equation*}
+          \Delta I_{t+1} \sim \mathcal{B}(S_t,\; p)
+        \end{equation*}
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Asumsi Implementasi}
+        \small
+        \begin{enumerate}\setlength{\itemsep}{6pt}
+          \item Populasi tercampur merata (\textit{homogeneous mixing}) — setiap individu rentan memiliki peluang kontak yang sama
+          \item Penularan terjadi dalam langkah waktu yang \textbf{tetap}
+          \item Kompartemen $V$ \textbf{tidak} berkontribusi pada rantai penularan
+          \item Distribusi infeksi baru: Binomial $\mathcal{B}(S_t, p)$
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Chain Binomial B =====
+\begin{frame}{Chain Binomial: Peran \& Implikasi}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Peran dalam Analisis}
+        \small
+        \begin{itemize}\setlength{\itemsep}{5pt}
+          \item Memberikan gambaran \highlight{probabilitas penularan per generasi}
+          \item Evaluasi sensitivitas: keterlambatan vaksinasi $\to$ perubahan $q$
+          \item Basis perbandingan kuantitatif dengan model deterministik dan stokastik
+          \item Melengkapi analisis dengan perspektif distribusi ukuran wabah final
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{alertblock}{Intervensi Menurunkan $q$}
+        \small
+        \begin{center}
+          \textbf{Vaksinasi, Karantina,}\\
+          \textit{Social Distancing}
+        \end{center}
+        \vspace{4pt}
+        \begin{equation*}
+          q \downarrow \;\Rightarrow\; p \downarrow \;\Rightarrow\; \Delta I \downarrow
+        \end{equation*}
+        \small Penurunan $q$ secara langsung mengurangi probabilitas penularan $p$ dan jumlah infeksi baru.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+\section{Diskusi \& Kesimpulan}
+% ============================================================
+
+% ===== SLIDE: Perbandingan =====
+\begin{frame}{Perbandingan Tiga Model}
+  \small
+  \begin{table}
+    \begin{tabularx}{\textwidth}{lXXX}
+      \toprule
+      \textbf{Karakteristik} & \textbf{Deterministik} & \textbf{Stokastik} & \textbf{Chain Binomial}\\
+      \midrule
+      Metode & Persamaan Diferensial & Simulasi Kejadian & Distribusi Peluang\\
+      Waktu  & Kontinu & Kontinu & Diskrit\\
+      Hasil  & Prediksi Tunggal & Variasi Jalur & Dist.\ Generasi\\
+      Kestabilan & Analisis Eigen & Konvergensi Mean & Ukuran Akhir\\
+      Aplikasi   & Tren Makro & Ketidakpastian & Rantai Kecil\\
+      \bottomrule
+    \end{tabularx}
+  \end{table}
+  \vspace{8pt}
+  \begin{block}{Sintesis}
+    \small Model deterministik: \highlight{ambang batas} ($R_0 = 1{,}248$). Stokastik: \highlight{variabilitas} di sekitar rata-rata deterministik. Chain Binomial: \highlight{probabilitas per generasi}. — Ketiga pendekatan secara kolektif menegaskan sistem menuju \textbf{endemik stabil}.
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Temuan =====
+\begin{frame}{Temuan Kunci}
+  \begin{block}{\faCheckCircle\; Hasil Penelitian}
+    \begin{enumerate}\setlength{\itemsep}{7pt}
+      \item $R_0 = \mathbf{1{,}248} > 1$ $\Rightarrow$ COVID-19 \textbf{endemik} secara deterministik di Indonesia
+      \item Gelombang Omicron: kasus harian tertinggi ($>$60.000) namun kematian \textbf{lebih rendah} berkat vaksinasi massal
+      \item Dosis kedua $\sim$175 juta — menekan angka kematian secara \textbf{signifikan}
+      \item Simulasi stokastik (100 run Gillespie) \textbf{memvalidasi} tren deterministik dengan fluktuasi acak yang wajar
+      \item Chain Binomial mengonfirmasi probabilitas penularan per generasi konsisten dengan $R_0 > 1$
+    \end{enumerate}
+  \end{block}
+\end{frame}
+
+% ===== SLIDE: Kebijakan & Lanjutan =====
+\begin{frame}{Implikasi Kebijakan \& Penelitian Lanjutan}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faLightbulb\; Implikasi Kebijakan}
+        \small
+        \begin{itemize}\setlength{\itemsep}{6pt}
+          \item Tingkatkan \highlight{cakupan vaksinasi} secara proaktif agar $v \uparrow$ sehingga $R_0 < 1$
+          \item Kombinasikan dengan intervensi \highlight{non-farmasi} (masker, distancing) untuk menekan $\beta \downarrow$
+          \item Hanya kombinasi keduanya yang dapat memindahkan sistem ke kondisi \textbf{bebas penyakit (DFE)}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faArrowRight\; Penelitian Lanjutan}
+        \small
+        \begin{itemize}\setlength{\itemsep}{6pt}
+          \item Model \textbf{SIRVS}: akomodasi \textit{waning immunity} (kekebalan yang memudar)
+          \item \textbf{Parameter berbasis fungsi waktu} untuk menangkap dinamika kebijakan secara akurat
+          \item Integrasi data \textbf{spasial} untuk mengatasi asumsi homogeneous mixing
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== SLIDE: Batasan =====
+\begin{frame}{Batasan Penelitian}
+  \begin{alertblock}{\faExclamationTriangle\; Keterbatasan}
+    \begin{enumerate}\setlength{\itemsep}{8pt}
+      \item \textbf{Parameter konstan} — laju transmisi dan vaksinasi di lapangan sangat berfluktuasi sesuai kebijakan yang berganti-ganti
+      \item \textbf{Homogeneous mixing} pada Chain Binomial — mengabaikan klaster sosial, perbedaan risiko antar kelompok, dan pemisahan geografi
+      \item \textbf{Kekebalan permanen} pada kompartemen $V$ — tidak memperhitungkan \textit{waning immunity} seiring berjalannya waktu
+    \end{enumerate}
+  \end{alertblock}
+  \vspace{6pt}
+  \begin{block}{Relevansi Tetap Terjaga}
+    \small Ketiga pendekatan yang digunakan memberikan gambaran \textbf{jauh lebih komprehensif} dibanding satu metode saja, dan hasil yang konsisten di ketiganya memperkuat keyakinan terhadap kondisi endemik yang diprediksi.
+  \end{block}
+\end{frame}
+
+% ===== CLOSING =====
+{
+\setbeamercolor{background canvas}{bg=UIBlue}
+\begin{frame}[plain]
+  \begin{center}
+    \vspace{1.5cm}
+    {\color{UIGold}\rule{0.5\textwidth}{3pt}}\\[10pt]
+    {\color{white}\LARGE\bfseries Terima Kasih}\\[6pt]
+    {\color{UILight}\normalsize Pertanyaan \& Diskusi}\\[14pt]
+    {\color{UIGold}\rule{0.5\textwidth}{1.5pt}}\\[12pt]
+    {\color{UILight!80}\small
+      Ammar Hanafi $\cdot$ Fariz Naufal Gustoro $\cdot$ Rahmat Affandi\\
+      Yohanes Nathael $\cdot$ Zavier Raiyan Dana\par}
+    \vspace{4pt}
+    {\color{UILight!70}\footnotesize Departemen Matematika, Universitas Indonesia}
+  \end{center}
+\end{frame}
+}
+
+\end{document}

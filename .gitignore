@@ -1,0 +1,23 @@
+# LaTeX build artifacts
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.bbl
+*.pdf
+~$*.pptx
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# Tooling
+poppler/

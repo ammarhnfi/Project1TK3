@@ -1,0 +1,407 @@
+\documentclass[twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1.25in]{geometry}
+\usepackage{authblk}
+\usepackage{setspace}
+\usepackage{graphicx}
+\graphicspath{{./figures/}}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{tabularx}
+
+% ---- Column & line number spacing tweaks ----
+\setlength{\columnsep}{24pt}      % space between the two columns (default ~10pt)
+\usepackage[switch]{lineno}       % 'switch' puts line numbers on outer margins
+\setlength\linenumbersep{8pt}     % gap between line numbers and text
+
+
+%%%%%% Bibliography %%%%%%
+% Replace "sample" in the \addbibresource line below with the name of your .bib file.
+\usepackage[
+  style=nejm, 
+  citestyle=numeric-comp,
+  sorting=none
+]{biblatex}
+\addbibresource{sample.bib}
+
+%%%%%% Title %%%%%%
+% Full titles can be a maximum of 100 characters, including spaces. 
+% Title Format: Use title case, capitalizing the first letter of each word, except for certain small words, such as articles and short prepositions
+\title{Pemodelan Matematis Penyebaran COVID-19 di Indonesia: Analisis Deterministik dan Stokastik terhadap Dampak Vaksinasi}
+
+%%%%%% Authors %%%%%%
+% Authors should be listed in order of contribution to the paper, by first name, then middle initial (if any), followed by last name.
+% Authors should be listed in the order in which they will appear in the published version if the manuscript is accepted. 
+% Use an asterisk (*) to identify the corresponding author, and be sure to include that person’s e-mail address. Use symbols (in this order: †, ‡, §, ||, ¶, #, ††, ‡‡, etc.) for author notes, such as present addresses, “These authors contributed equally to this work” notations, and similar information.
+% You can include group authors, but please include a list of the actual authors (the group members) in the Supplementary Materials.
+\author[1]{Ammar Hanafi}
+\author[1]{Fariz Naufal Gustoro}
+\author[1]{Rahmat Affandi}
+\author[1]{Yohanes Nathael}
+\author[1]{Zavier Raiyan Dana}
+
+%%%%%% Affiliations %%%%%%
+\affil[1]{Departemen Matematika, Universitas Indonesia, Depok, Indonesia.}
+
+%%%%%% Date %%%%%%
+% Date is optional
+\date{}
+
+%%%%%% Spacing %%%%%%
+% For a proof-style two-column layout, a mild stretch often looks good.
+% You can change 1.15 to 1.0 for true single spacing, or back to \onehalfspacing.
+\setstretch{1.15}
+
+\begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
+
+\maketitle
+
+%%%%%% Abstract (two-column) %%%%%%
+\begin{abstract}
+Mengkaji dinamika penyebaran COVID-19 di Indonesia dengan mengevaluasi dampak program vaksinasi menggunakan kombinasi tiga pendekatan pemodelan matematis: deterministik (SIRV), stokastik, dan \textit{chain binomial}. Data observasi harian COVID-19 selama 1.029 hari dianalisis, mencakup lonjakan kasus pada gelombang Delta dan Omicron. Estimasi parameter pada model deterministik dengan menggunakan algoritma \textit{Levenberg-Marquardt} pada metode \textit{Non-linear Least Squares} (NLLS) menghasilkan estimasi Angka Reproduksi Dasar ($R_0$) sebesar 1,248340. Nilai $R_0 > 1$ ini menunjukkan secara deterministik bahwa penyakit tidak akan hilang sepenuhnya, melainkan menuju pada titik kesetimbangan endemik. Hasil ini diperkuat oleh simulasi stokastik melalui algoritma Gillespie dan \textit{Tau-Leaping} yang memperlihatkan adanya fluktuasi acak dalam infeksi, namun tren utamanya tetap berfluktuasi di sekitar nilai rata-rata deterministik. Analisis lebih lanjut menggunakan model diskrit \textit{chain binomial} juga berhasil memvalidasi besaran probabilitas penularan per generasi penyebaran. Secara keseluruhan, hasil penelitian ini menegaskan bahwa meskipun capaian vaksinasi berhasil menekan tingkat kematian dengan signifikan, penggabungan kebijakan vaksinasi dengan intervensi non-farmasi tetap krusial untuk menekan laju transmisi hingga tercapai ambang batas bebas penyakit ($R_0 < 1$)
+\par\medskip
+\noindent\textbf{Kata kunci:} COVID-19, Model SIRV, Bilangan Reproduksi Dasar, Algoritma Gillespie, Vaksinasi, Pemodelan Stokastik.
+\end{abstract}
+\end{@twocolumnfalse}
+]
+
+
+%%%%%% Main Text %%%%%%
+
+\section{Pendahuluan}
+
+\subsection{Latar Belakang}
+
+Pandemi Coronavirus Disease 2019 (COVID-19) yang disebabkan oleh virus SARS-CoV-2 telah menjadi salah satu krisis kesehatan global terbesar pada abad ke-21. Sejak pertama kali dilaporkan pada akhir tahun 2019, penyakit ini menyebar secara cepat ke berbagai negara dan menyebabkan gangguan besar pada sistem kesehatan, aktivitas sosial, serta perekonomian global. Penularan COVID-19 terjadi terutama melalui kontak antar individu yang memungkinkan perpindahan virus dari individu terinfeksi kepada individu yang rentan. Oleh karena itu, memahami dinamika penyebaran penyakit menjadi aspek penting dalam perumusan strategi pengendalian epidemi.
+
+Salah satu pendekatan yang banyak digunakan untuk mempelajari dinamika penyebaran penyakit menular adalah pemodelan matematis dalam epidemiologi. Model matematis memungkinkan peneliti untuk merepresentasikan proses penularan penyakit dalam suatu populasi secara kuantitatif sehingga dinamika epidemi dapat dianalisis secara sistematis. Salah satu model klasik yang banyak digunakan adalah model Susceptible–Infected–Recovered (SIR) yang pertama kali diperkenalkan oleh Kermack dan McKendrick \cite{Kermack1927}. Model ini membagi populasi ke dalam beberapa kompartemen berdasarkan status epidemiologis individu, yaitu individu rentan (susceptible), individu terinfeksi (infected), dan individu yang telah pulih (recovered). Model SIR telah menjadi dasar bagi berbagai pengembangan model epidemi modern yang digunakan untuk menganalisis dinamika penyebaran penyakit menular.
+
+Dalam perkembangan selanjutnya, model SIR mengalami berbagai modifikasi untuk menyesuaikan dengan karakteristik penyakit tertentu serta intervensi kesehatan masyarakat yang diterapkan. Salah satu modifikasi yang penting adalah penambahan kompartemen vaksinasi sehingga membentuk model seperti Susceptible–Infected–Recovered–Vaccinated (SIRV) atau Susceptible–Vaccinated–Infected–Recovered (SVIR). Penambahan kompartemen vaksinasi memungkinkan analisis yang lebih realistis mengenai dampak program vaksinasi terhadap dinamika epidemi, karena individu yang telah divaksin memiliki probabilitas infeksi yang lebih rendah dibandingkan individu yang belum divaksin.
+
+Program vaksinasi merupakan salah satu strategi utama dalam pengendalian penyakit menular karena dapat meningkatkan kekebalan populasi dan menurunkan laju penularan penyakit. Dalam konteks pandemi COVID-19, berbagai negara menerapkan program vaksinasi massal sebagai upaya untuk mengendalikan penyebaran virus. Secara matematis, vaksinasi biasanya dimodelkan sebagai aliran individu dari kompartemen rentan menuju kompartemen vaksin, sehingga secara langsung mengurangi jumlah individu yang berpotensi terinfeksi. Analisis matematis terhadap model yang memasukkan komponen vaksinasi memungkinkan penentuan bilangan reproduksi dasar ($R_0$), yang merupakan indikator penting untuk menentukan apakah suatu penyakit akan menyebar atau menghilang dari populasi \cite{Diekmann1990}.
+
+Beberapa penelitian telah menggunakan model SIRV untuk menganalisis dinamika penyebaran COVID-19. Sapulette et al. \cite{Sapulette2023} mengembangkan model SIRV untuk mempelajari dinamika penyebaran COVID-19 di Provinsi Maluku. Dalam penelitian tersebut, populasi dibagi ke dalam empat kompartemen utama, yaitu susceptible, infected, recovered, dan vaccinated. Analisis sistem dinamis yang dilakukan menunjukkan adanya dua titik kesetimbangan, yaitu disease-free equilibrium dan endemic equilibrium. Hasil analisis kestabilan menunjukkan bahwa kondisi bebas penyakit akan stabil apabila nilai bilangan reproduksi dasar lebih kecil dari satu.
+
+Selain pendekatan deterministik berbasis sistem persamaan diferensial, pendekatan stokastik juga banyak digunakan dalam pemodelan epidemi untuk menangkap ketidakpastian yang muncul dalam proses penularan penyakit. Dalam kenyataannya, proses penularan penyakit bersifat acak karena dipengaruhi oleh interaksi individu yang tidak selalu dapat diprediksi secara deterministik. Oleh karena itu, model stokastik sering digunakan untuk mempelajari kemungkinan terjadinya wabah serta variasi dinamika epidemi yang dapat muncul akibat fluktuasi acak dalam populasi \cite{Allen2008}.
+
+Nuha et al. \cite{Nuha2022} mengembangkan model stokastik tipe SIRV untuk mempelajari penyebaran COVID-19 dengan mempertimbangkan efektivitas vaksinasi. Dalam penelitian tersebut, model stokastik dibangun menggunakan pendekatan Continuous-Time Markov Chain (CTMC) untuk menggambarkan probabilitas transisi antar kompartemen. Analisis dilakukan dengan menghitung bilangan reproduksi dasar serta peluang terjadinya wabah berdasarkan parameter epidemiologis yang digunakan. Hasil simulasi menunjukkan bahwa peningkatan laju vaksinasi dapat mengurangi jumlah individu terinfeksi secara signifikan serta menurunkan kemungkinan terjadinya wabah.
+
+Selain vaksinasi, berbagai intervensi kesehatan masyarakat seperti karantina dan social distancing juga memainkan peran penting dalam mengendalikan penyebaran COVID-19. Intervensi tersebut bertujuan untuk menurunkan tingkat kontak efektif antarindividu sehingga probabilitas penularan penyakit dapat dikurangi. Dalam kerangka pemodelan epidemi, perubahan tingkat kontak efektif biasanya direpresentasikan melalui perubahan parameter transmisi penyakit. Oleh karena itu, analisis terhadap dampak intervensi kesehatan masyarakat dapat dilakukan dengan mempelajari bagaimana perubahan parameter tersebut mempengaruhi dinamika model epidemi.
+
+Meskipun berbagai penelitian telah mengkaji dinamika penyebaran COVID-19 menggunakan model deterministik maupun stokastik, studi yang secara komprehensif mengintegrasikan analisis deterministik, simulasi stokastik, dan analisis probabilistik dalam satu kerangka penelitian masih relatif terbatas. Padahal kombinasi pendekatan tersebut dapat memberikan pemahaman yang lebih menyeluruh mengenai dinamika epidemi serta efektivitas berbagai kebijakan pengendalian penyakit.
+
+Berdasarkan hal tersebut, penelitian ini mengkaji dinamika penyebaran COVID-19 di Indonesia dengan mempertimbangkan pengaruh vaksinasi serta berbagai intervensi kesehatan masyarakat melalui pendekatan pemodelan matematis. Analisis dilakukan melalui formulasi model epidemik deterministik, simulasi stokastik menggunakan algoritma Gillespie atau metode tau-leaping, serta analisis probabilistik menggunakan pendekatan chain binomial untuk mengevaluasi perubahan probabilitas kontak efektif akibat intervensi yang diterapkan.
+
+\subsection{Permasalahan Penelitian}
+
+Permasalahan utama yang dikaji dalam penelitian ini adalah bagaimana memodelkan dinamika penyebaran COVID-19 di Indonesia dengan mempertimbangkan pengaruh vaksinasi serta mengevaluasi dampak intervensi kesehatan masyarakat terhadap penyebaran penyakit melalui pendekatan deterministik dan stokastik.
+
+\subsection{Tujuan Penelitian}
+
+Tujuan penelitian ini adalah untuk membangun dan menganalisis model epidemi COVID-19 yang mempertimbangkan pengaruh vaksinasi, serta mengevaluasi dinamika penyebaran penyakit melalui analisis deterministik, simulasi stokastik, dan pendekatan probabilistik.
+
+\section{Tinjauan Pustaka}
+
+\subsection{Konsep Dasar Model Epidemiologi}
+Model epidemiologi digunakan untuk menggambarkan dinamika penyebaran penyakit menular dalam populasi melalui pendekatan kuantitatif. Model ini membantu memahami pola penularan penyakit, memprediksi perkembangan wabah, serta mengevaluasi efektivitas intervensi kesehatan masyarakat seperti vaksinasi, karantina, dan \textit{social distancing}. Secara umum, model epidemiologi dibedakan menjadi model deterministik dan model stokastik. Model deterministik menggambarkan perubahan populasi secara pasti melalui parameter yang dianggap konstan. Sebaliknya, model stokastik memasukkan unsur peluang atau ketidakpastian dalam proses penularan.
+
+\subsection{Model Deterministik}
+Model deterministik digunakan untuk memodelkan perubahan jumlah individu dalam setiap kompartemen secara kontinu terhadap waktu dengan menggunakan sistem persamaan diferensial biasa (\textit{ordinary differential equations}/ODE). Contoh model deterministik dasar adalah model SIR yang membagi populasi menjadi tiga kompartemen: \textit{susceptible} (S), \textit{infected} (I), dan \textit{recovered} (R). Persamaan ODE untuk model SIR adalah:
+
+\begin{equation} \label{eq:3}
+\begin{aligned}
+    \frac{dS}{dt} &= -\beta \frac{SI}{N},\\
+    \frac{dI}{dt} &= \beta \frac{SI}{N} - \gamma I,\\
+    \frac{dR}{dt} &= \gamma I.
+\end{aligned}
+\end{equation}
+
+
+dengan $\beta$ sebagai laju penularan dan $\gamma$ sebagai laju pemulihan. Model ini dapat diperluas untuk memasukkan intervensi kesehatan masyarakat, seperti vaksinasi, menjadi model SIRV atau SEIRV, untuk mencerminkan individu yang divaksinasi atau berada dalam masa inkubasi.
+
+Model deterministik memungkinkan analisis titik kesetimbangan (\textit{equilibrium points}), konstruksi matriks Jacobian, serta perhitungan bilangan reproduksi dasar ($R_0$), yang berguna untuk mengevaluasi apakah wabah akan berkembang atau mereda.
+
+\subsection{Model Stokastik}
+Berbeda dengan model deterministik, model stokastik memperhitungkan unsur probabilitas dalam proses penularan, sehingga hasil simulasi dapat berbeda meski kondisi awal sama. Model stokastik sangat berguna untuk mempelajari variabilitas acak dalam populasi kecil atau pada fase awal wabah, ketika kejadian infeksi dapat bersifat tidak pasti.
+
+Simulasi stokastik biasanya dilakukan menggunakan algoritma seperti \textbf{Gillespie} atau \textbf{tau-leaping}, yang memungkinkan perhitungan waktu kejadian infeksi dan transisi antar-kompartemen secara acak. Dengan melakukan simulasi berulang (misal 100 kali), peneliti dapat menganalisis dampak variasi waktu intervensi, misalnya kapan vaksinasi, karantina, atau \textit{social distancing} diterapkan, terhadap perkembangan wabah.
+
+\subsection{Chain Binomial Model}
+Chain binomial model merupakan model diskrit berbasis probabilitas yang menggambarkan jumlah individu yang terinfeksi dalam interval waktu tertentu. Model ini mengasumsikan waktu diskrit, kontak homogen antarindividu, dan probabilitas infeksi yang tetap dalam satu interval. Probabilitas infeksi efektif dapat dituliskan sebagai:
+
+\begin{equation} \label{eq:1}
+    p = 1 - (1-q)^I
+\end{equation}
+
+dengan q sebagai probabilitas kontak efektif, dan I jumlah individu infeksius. Model ini berguna untuk mengevaluasi perubahan risiko infeksi akibat intervensi seperti vaksinasi, karantina, atau \textit{social distancing}, karena intervensi dapat menurunkan nilai q dan secara langsung mempengaruhi probabilitas penularan.
+
+Chain binomial model sering digunakan untuk analisis sensitivitas, misalnya memeriksa bagaimana keterlambatan atau percepatan vaksinasi mempengaruhi kemungkinan infeksi baru, serta sebagai basis untuk membandingkan hasil simulasi stokastik dan deterministik.
+
+\subsection{Aplikasi Model Epidemiologi pada Pandemi COVID-19}
+
+Pandemi COVID-19 yang disebabkan oleh virus SARS-CoV-2 telah mendorong penggunaan model epidemiologi secara luas untuk memahami dinamika penyebaran penyakit serta mengevaluasi efektivitas berbagai kebijakan kesehatan masyarakat. Model matematika memungkinkan peneliti untuk menggambarkan interaksi antara individu rentan dan individu terinfeksi dalam suatu populasi serta memprediksi perkembangan epidemi dalam berbagai skenario intervensi. Pendekatan ini menjadi sangat penting dalam perencanaan kebijakan kesehatan masyarakat karena dapat memberikan gambaran mengenai potensi peningkatan kasus, kebutuhan layanan kesehatan, serta dampak dari strategi pengendalian penyakit.
+
+Sejak awal pandemi, berbagai penelitian menggunakan model kompartemen seperti SIR dan SEIR untuk menganalisis penyebaran COVID-19 di berbagai negara. Model tersebut memungkinkan estimasi parameter penting seperti laju transmisi penyakit, laju pemulihan, serta bilangan reproduksi dasar ($R_0$), yang merupakan indikator utama dalam menilai potensi penyebaran penyakit. Kucharski et al. menggunakan model epidemiologi berbasis data untuk mempelajari dinamika awal pandemi COVID-19 dan menunjukkan bahwa perubahan perilaku masyarakat serta kebijakan pembatasan sosial memiliki pengaruh signifikan terhadap nilai reproduksi efektif dalam populasi \cite{kucharski2020early}.
+
+Selain itu, model epidemiologi juga banyak digunakan untuk memprediksi perkembangan pandemi dan mengevaluasi dampak intervensi non-farmasi seperti pembatasan mobilitas, penggunaan masker, dan karantina wilayah. Ferguson et al. mengembangkan model epidemiologi untuk menganalisis dampak berbagai kebijakan intervensi terhadap penyebaran COVID-19 di beberapa negara dan menunjukkan bahwa kombinasi intervensi kesehatan masyarakat dapat secara signifikan menurunkan tingkat penularan penyakit \cite{ferguson2020impact}. Hasil penelitian tersebut menegaskan pentingnya pendekatan pemodelan dalam mendukung pengambilan keputusan dalam kebijakan kesehatan masyarakat selama pandemi.
+
+Seiring dengan dimulainya program vaksinasi COVID-19 di berbagai negara, model epidemiologi kemudian dikembangkan lebih lanjut dengan memasukkan kompartemen vaksinasi. Penambahan kompartemen ini memungkinkan analisis yang lebih komprehensif mengenai dampak vaksin terhadap dinamika penyebaran penyakit dalam populasi. Model SIRV (Susceptible–Infected–Recovered–Vaccinated) merupakan salah satu pengembangan dari model SIR klasik yang secara eksplisit memasukkan individu yang telah divaksinasi sebagai kompartemen tersendiri. Dengan adanya kompartemen vaksinasi, model ini dapat menggambarkan bagaimana peningkatan cakupan vaksinasi dalam populasi dapat menurunkan jumlah individu rentan dan secara tidak langsung mengurangi tingkat penularan penyakit.
+
+Beberapa penelitian telah menunjukkan bahwa vaksinasi memiliki peran penting dalam mengendalikan pandemi COVID-19. Moore et al. menggunakan model epidemiologi untuk mengevaluasi dampak berbagai strategi vaksinasi terhadap penyebaran COVID-19 dan menunjukkan bahwa distribusi vaksin yang efektif dapat secara signifikan menurunkan jumlah infeksi dan kematian akibat penyakit tersebut \cite{moore2021vaccination}. Penelitian lain oleh Matrajt et al. juga menunjukkan bahwa strategi alokasi vaksin yang optimal dapat memaksimalkan dampak program vaksinasi dalam menekan penyebaran virus dalam populasi \cite{matrajt2021optimizing}.
+
+Pengembangan model epidemiologi dengan memasukkan faktor vaksinasi juga dilakukan oleh Turkyilmazoglu yang mengembangkan model epidemi COVID-19 dengan kompartemen vaksinasi untuk mempelajari pengaruh vaksin terhadap dinamika penyebaran penyakit. Hasil penelitian tersebut menunjukkan bahwa peningkatan tingkat vaksinasi dalam populasi dapat secara signifikan menurunkan jumlah individu terinfeksi serta mempercepat tercapainya kondisi stabil dalam sistem epidemi \cite{turkyilmazoglu2022sirv}.
+
+Selain pendekatan deterministik, beberapa penelitian juga mengembangkan model epidemiologi stokastik untuk mempelajari dinamika pandemi COVID-19 secara lebih realistis. Model stokastik mempertimbangkan ketidakpastian dalam proses penularan penyakit, terutama pada tahap awal epidemi atau dalam populasi yang relatif kecil. Marinov et al. mengembangkan model epidemi adaptif yang memasukkan faktor vaksinasi dan variasi parameter terhadap waktu untuk menganalisis dinamika COVID-19 menggunakan data nyata. Hasil penelitian tersebut menunjukkan bahwa pendekatan stokastik dapat memberikan gambaran yang lebih akurat mengenai variabilitas penyebaran penyakit dalam populasi \cite{marinov2022sirv}.
+
+Berbagai penelitian tersebut menunjukkan bahwa pemodelan epidemiologi dengan mempertimbangkan faktor vaksinasi merupakan pendekatan yang penting dalam memahami dinamika penyebaran COVID-19. Model epidemiologi memungkinkan analisis mengenai bagaimana perubahan cakupan vaksinasi, tingkat kontak antarindividu, serta kebijakan kesehatan masyarakat dapat mempengaruhi perkembangan epidemi dalam populasi. Oleh karena itu, penggunaan model epidemiologi dengan kompartemen vaksinasi menjadi pendekatan yang relevan untuk menganalisis dinamika penyebaran COVID-19 serta mengevaluasi dampak program vaksinasi terhadap pengendalian pandemi.
+
+\section{Hasil}
+Bagian hasil menyajikan analisis komprehensif terhadap data epidemiologi dan performa model, diawali dengan eksplorasi data hingga estimasi parameter model.
+
+\subsection{Eksplorasi Data}
+Sebelum melakukan pemodelan, dilakukan ringkasan statistik terhadap catatan harian COVID-19 untuk memahami karakteristik data. Periode pengamatan mencakup 1.029 hari yang menangkap beberapa gelombang infeksi.
+
+\subsubsection{Statistika Deskriptif}
+Ringkasan statistik dari parameter utama epidemiologi disajikan pada Tabel \ref{tab:stat_deskriptif}. Tabel ini menunjukkan variabilitas yang tinggi pada jumlah kasus positif harian, dengan puncak mencapai 64.718 kasus.
+
+\begin{table}[h]
+\centering
+\caption{Statistika Deskriptif Kasus Harian COVID-19}
+\label{tab:stat_deskriptif}
+\small
+\setlength{\tabcolsep}{1pt} 
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Statistik} & \textbf{Positif} & \textbf{Sembuh} & \textbf{Meninggal} & \textbf{Dirawat} \\ \midrule
+Mean               & 6.526,85         & 6.351,17        & 156,01             & 19,66            \\
+SD           & 10.545,11        & 9.707,69        & 300,53             & 6.073,33         \\
+Min                & 0,00             & 0,00            & 0,00               & -29.938,00       \\
+25\%               & 922,00           & 864,00          & 17,00              & -782,00          \\
+50\%               & 3.300,00         & 3.501,00        & 58,00              & 61,00            \\
+75\%               & 6.186,00         & 6.302,00        & 162,00             & 680,00           \\
+Max                & 64.718,00        & 61.361,00       & 2.069,00           & 39.165,00        \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Visualisasi Data}
+Visualisasi dilakukan untuk mengidentifikasi pola penyebaran penyakit dan efektivitas intervensi kesehatan melalui program vaksinasi.
+
+% Gambar 1: Tren Harian
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{tren harian covid 19.png}
+    \caption{Tren Harian COVID-19}
+    \label{fig:tren_harian}
+\end{figure}
+\noindent Berdasarkan gambar \ref{fig:tren_harian}, terdapat dua puncak utama pandemi yang melanda Indonesia, yaitu gelombang Delta pada Juli 2021 dan gelombang Omicron pada Februari 2022. Meskipun puncak gelombang Omicron mencatat rekor positif harian tertinggi hingga di atas 60.000 kasus, namun angka kematian harian justru jauh lebih rendah dan lebih terkendali dibandingkan saat gelombang Delta. Selain itu, garis hijau menunjukkan pola yang selalu mengikuti garis positif dengan sedikit jeda waktu, menandakan kemampuan sistem kesehatan dalam menangani lonjakan pasien hingga akhirnya melandai di penghujung tahun 2022.
+
+% Gambar 2: Dinamika Kumulatif
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{dinamika kumulatif covid 19.png}
+    \caption{Dinamika Kumulatif COVID-19}
+    \label{fig:dinamika_kumulatif}
+\end{figure}
+\noindent Gambar ini menunjukkan bahwa mayoritas kasus COVID-19 di Indonesia berakhir dengan kesembuhan, ditandai dengan dominasi area berwarna hijau (Sembuh) yang mencakup hampir seluruh total kasus kumulatif. Terdapat dua titik kenaikan tajam pada grafik yang membentuk pola tangga, mencerminkan dua gelombang besar pandemi yang puncaknya membawa total kasus mendekati angka 7 juta di akhir 2022. Area kuning (Dirawat) dan merah (Meninggal) terlihat sangat tipis dibandingkan area hijau, mengindikasikan bahwa secara persentase, angka kesembuhan jauh lebih tinggi dibandingkan angka kematian atau kasus aktif yang membutuhkan perawatan rumah sakit.
+
+% Gambar 3: Progres Vaksinasi
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{progres kumulatif vaksinasi.png}
+    \caption{Progres Kumulatif Vaksinasi}
+    \label{fig:progres_vaksinasi}
+\end{figure}
+\noindent Berdasarkan gambar \ref{fig:progres_vaksinasi}, program vaksinasi di Indonesia mulai menunjukkan pergerakan signifikan pada Maret 2021 dan mengalami akselerasi yang sangat tajam antara Juli 2021 hingga awal 2022. Grafik ini menunjukkan keberhasilan distribusi vaksin di mana dosis pertama (warna hijau muda) berhasil melampaui angka 200 juta dosis, sementara dosis kedua (warna ungu) mengikuti secara konsisten di angka sekitar 175 juta dosis pada akhir periode. Adanya selisih yang terjaga antara kedua kurva menandakan proses transisi dari penerima dosis pertama ke dosis lengkap berjalan cukup stabil sepanjang waktu..
+
+\subsection{Model Deterministik}
+Bagian ini menyajikan pengembangan model matematik SIRV untuk memahami dinamika penyebaran COVID-19 dengan mempertimbangkan pengaruh program vaksinasi.
+
+\subsubsection{Model Epidemik SIRV}
+Model diformulasikan menggunakan sistem persamaan diferensial biasa (ODE) dengan asumsi sistem terbuka yang mencakup laju kelahiran dan kematian alami ($\mu$). Populasi dibagi menjadi empat kompartemen: Susceptible ($S$), Infected ($I$), Removed ($R$), dan Vaccinated ($V$). Individu berpindah ke kompartemen $V$ setelah menerima dosis vaksin kedua. Persamaan dinamika sistem adalah sebagai berikut:
+
+\begin{align}
+    \frac{dS}{dt} &= \mu N - \beta \frac{SI}{N} - vS - \mu S \\
+    \frac{dI}{dt} &= \beta \frac{SI}{N} - (\gamma + \mu) I \\
+    \frac{dR}{dt} &= \gamma I - \mu R \\
+    \frac{dV}{dt} &= vS - \mu V
+\end{align}
+
+Di mana $\beta$ adalah laju transmisi, $\gamma$ adalah laju pemulihan ($1/\gamma$ adalah durasi infeksi rata-rata), $\mu$ adalah laju kelahiran/kematian alami, dan $v$ adalah laju vaksinasi dosis kedua dari populasi rentan.
+
+\subsubsection{Konstruksi Matriks Jacobian dan Stabilitas DFE}
+Analisis stabilitas dilakukan pada titik Kesetimbangan Bebas Penyakit (\textit{Disease-Free Equilibrium} atau DFE). Pada kondisi setimbang tanpa penyakit ($I=0$), dari persamaan (4) diperoleh $vS = \mu V$. Dengan asumsi $N \approx S + V$, maka titik tetap DFE adalah:
+\begin{equation}
+    S^* = \frac{\mu N}{v + \mu}, \quad V^* = \frac{v N}{v + \mu}
+\end{equation}
+
+Matriks Jacobian ($J$) dikonstruksi dari turunan parsial sistem terhadap variabel keadaan. Untuk subsistem infeksi ($I$):
+\begin{equation}
+    J = \left[ \frac{\partial (dI/dt)}{\partial I} \right] = \left[ \beta \frac{S}{N} - (\gamma + \mu) \right]
+\end{equation}
+
+Evaluasi pada titik DFE menghasilkan:
+\begin{equation}
+    J_{DFE} = \beta \frac{\mu}{v + \mu} - (\gamma + \mu)
+\end{equation}
+
+Nilai eigen ($\lambda$) dari matriks $1 \times 1$ ini adalah entri itu sendiri. DFE dinyatakan stabil jika $\lambda < 0$, yang berarti infeksi baru akan punah dan sistem kembali ke kondisi sehat.
+
+\subsubsection{Derivasi $R_0$ dan Syarat Kepunahan Epidemik}
+Penurunan Angka Reproduksi Dasar ($R_0$) menggunakan metode \textit{Next Generation Matrix} (NGM). Didefinisikan matriks infeksi baru ($F$) dan matriks transisi ($V$):
+\begin{equation}
+    F = \left[\beta \frac{SI}{N}\right], \quad V = [(\gamma + \mu)I]
+\end{equation}
+
+Turunan terhadap $I$ pada titik DFE memberikan:
+\begin{equation}
+    F = \beta \frac{S^*}{N} = \beta \frac{\mu}{v + \mu}, \quad V = \gamma + \mu
+\end{equation}
+
+Maka, Angka Reproduksi Dasar dihitung sebagai $R_0 = F \cdot V^{-1}$:
+\begin{equation}
+    R_0 = \frac{\beta \mu}{(v + \mu)(\gamma + \mu)}
+\end{equation}
+
+Syarat epidemik akan mati (punah) adalah $R_0 < 1$. Berdasarkan hasil stabilitas sebelumnya, syarat $\lambda < 0$ ekuivalen dengan $R_0 < 1$. Hal ini memverifikasi bahwa program vaksinasi ($v$) membantu menekan $R_0$ dengan memperkecil jumlah individu rentan ($S^*$) di titik awal.
+
+\subsubsection{Estimasi Parameter}
+Estimasi parameter $\beta, \gamma, \mu,$ dan $v$ dilakukan dengan metode \textit{Non-linear Least Squares} (NLLS) untuk meminimalkan selisih antara data observasi dan prediksi model. Algoritma Levenberg-Marquardt (LMA) digunakan karena sifatnya yang adaptif dan stabil dalam menangani parameter non-linear pada model SIRV serta mampu menjamin konvergensi meskipun tebakan awal jauh dari nilai sebenarnya. Hasil estimasi parameter menggunakan LMA disajikan pada Tabel \ref{tab:estimasi_parameter}.
+
+\begin{table}[h]
+\centering
+\caption{Hasil Estimasi Parameter Model SIRV}
+\label{tab:estimasi_parameter}
+\small
+\setlength{\tabcolsep}{1pt} 
+\begin{tabular}{llc}
+\toprule
+\textbf{Parameter} & \textbf{Deskripsi} & \textbf{Nilai Estimasi} \\ \midrule
+$\beta$            & Laju Transmisi     & 0,515955               \\
+$\gamma$           & Laju Pemulihan     & 0,131640               \\
+$\mu$              & Laju Demografi     & 0,001419               \\
+$v$                & Laju Vaksinasi     & 0,002989               \\ \midrule
+$R_0$              & Angka Reproduksi Dasar & 1,248340           \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Berdasarkan hasil estimasi pada Tabel \ref{tab:estimasi_parameter}, diperoleh nilai Angka Reproduksi Dasar ($R_0$) sebesar 1,248340. Karena nilai $R_0 > 1$, hal ini menunjukkan bahwa secara deterministik, penyakit akan tetap menyebar dalam populasi dan menuju pada titik kesetimbangan endemik. Laju transmisi ($\beta$) yang lebih besar dibandingkan laju pemulihan ($\gamma$) dan laju vaksinasi ($v$) mengindikasikan bahwa meskipun intervensi vaksinasi telah dilakukan, tekanan infeksi masih cukup kuat untuk mempertahankan keberadaan patogen di dalam sistem. Penyakit hanya akan benar-benar punah (menuju DFE) jika intervensi tambahan atau peningkatan laju vaksinasi ($v$) mampu menekan nilai $R_0$ hingga di bawah ambang batas kritis 1.
+
+\subsubsection{Visualisasi Dinamika Model SIRV}
+Setelah memperoleh parameter optimal melalui metode NLLS, dilakukan simulasi untuk melihat dinamika jangka panjang dari seluruh kompartemen dalam sistem SIRV.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{dinamika model sirv.png}
+    \caption{Dinamika Populasi Berdasarkan Model Fit SIRV}
+    \label{fig:fit_sirv_model}
+\end{figure}
+
+\noindent Gambar \ref{fig:fit_sirv_model} menunjukkan proyeksi dinamika populasi berdasarkan parameter hasil estimasi ($\beta, \gamma, \mu, v$). Berdasarkan visualisasi tersebut, dapat dianalisis beberapa poin utama:
+
+\begin{itemize}
+    \item \textbf{Penurunan Susceptible ($S$):} Kurva biru menunjukkan penurunan bertahap individu rentan. Hal ini disebabkan oleh dua faktor: transisi menjadi terinfeksi akibat kontak dengan individu $I$ dan transisi langsung ke kompartemen divaksinasi ($V$).
+    \item \textbf{Pertumbuhan Terinfeksi ($I$):} Kurva merah menunjukkan puncak infeksi yang terjadi pada periode awal, diikuti oleh penurunan yang perlahan menuju titik endemik stabil. Karena $R_0 > 1$, kurva $I$ tidak mencapai angka nol secara mutlak.
+    \item \textbf{Akumulasi Vaccinated ($V$):} Kurva ungu menunjukkan peningkatan jumlah individu yang terlindungi secara permanen melalui vaksinasi dosis kedua. Sesuai dengan formulasi model, laju $v$ (0,002989) secara kontinu memindahkan individu dari $S$ ke $V$.
+    \item \textbf{Status Removed ($R$):} Kurva hijau mencerminkan akumulasi individu yang sembuh dari infeksi primer.
+\end{itemize}
+
+\subsection{Model Stokastik}
+Berbeda dengan model deterministik, pemodelan stokastik mempertimbangkan elemen peluang dalam setiap interaksi individu, yang sangat relevan untuk populasi yang lebih kecil atau pada awal kemunculan wabah.
+
+\subsubsection{Formulasi Model Stokastik}
+Model stokastik diformulasikan berdasarkan sekumpulan kejadian diskrit dengan probabilitas transisi (propensitas) tertentu. Dalam model SIRV, terdapat 8 kejadian utama yang didefinisikan sebagai berikut:
+
+\begin{table}[H]
+\centering
+\caption{Kejadian dan Laju Transisi Model Stokastik SIRV}
+\small
+\setlength{\tabcolsep}{1pt} 
+\begin{tabular}{llc}
+\toprule
+\textbf{Kejadian} & \textbf{Transisi} & \textbf{Laju (Propensitas)} \\ \midrule
+Kelahiran S & $S \to S+1$ & $\mu N$ \\
+Infeksi Baru & $(S, I) \to (S-1, I+1)$ & $\beta SI/N$ \\
+Pemulihan & $I \to I-1, R \to R+1$ & $\gamma I$ \\
+Vaksinasi & $S \to S-1, V \to V+1$ & $v S$ \\
+Kematian Alami S & $S \to S-1$ & $\mu S$ \\
+Kematian Alami I & $I \to I-1$ & $\mu I$ \\
+Kematian Alami R & $R \to R-1$ & $\mu R$ \\
+Kematian Alami V & $V \to V-1$ & $\mu V$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Simulasi Algoritma Gillespie}
+Simulasi dilakukan sebanyak 100 kali menggunakan algoritma Gillespie (\textit{Stochastic Simulation Algorithm}) untuk menangkap variabilitas antar kejadian.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{perbandingan model deterministik vs stokastik.png}
+    \caption{Simulasi Stokastik 100 Run vs Model Deterministik}
+    \label{fig:stokastik_sirv}
+\end{figure}
+
+\noindent Berdasarkan Gambar \ref{fig:stokastik_sirv}, garis-garis biru tipis mewakili variasi tiap simulasi individu. Terlihat adanya fluktuasi acak yang menunjukkan bahwa meskipun parameter sama, lintasan wabah bisa berbeda-beda akibat sifat probabilitas dari infeksi dan pemulihan. Beberapa run menunjukkan puncak yang lebih tinggi atau lebih lambat dibandingkan yang lain.
+
+\subsection{Chain Binomial Analysis}
+\subsubsection{Asumsi Implementasi Model Chain Binomial}
+Model \textit{Chain Binomial} dapat diimplementasikan pada data harian dengan mempertimbangkan beberapa asumsi fundamental sebagai berikut:
+\begin{itemize}
+    \item Diasumsikan populasi tercampur secara merata sehingga setiap individu rentan memiliki peluang kontak yang sama dengan individu terinfeksi.
+    \item Penularan terjadi dalam langkah waktu yang tetap, di mana individu terinfeksi pada waktu $t$ akan menentukan jumlah infeksi baru pada waktu $t+1$.
+    \item Probabilitas seorang individu rentan untuk tertular didasarkan pada distribusi Binomial $B(S_t, P)$, dengan $P = 1 - (1-p)^{I_t}$.
+    \item Individu dalam kompartemen $V$ diasumsikan tidak lagi berkontribusi dalam rantai penularan.
+\end{itemize}
+
+\subsubsection{Evaluasi Perbandingan Model}
+Setelah melakukan analisis melalui berbagai pendekatan, berikut adalah ringkasan perbandingan antara model SIRV Deterministik, SIRV Stokastik, dan model \textit{Chain Binomial}:
+
+\begin{table}[H] % Pakai [H] agar benar-benar diam di bawah teks ini
+\centering
+\caption{Perbandingan Karakteristik Model Epidemiologi yang Dianalisis}
+\label{tab:perbandingan_model}
+\scriptsize % Font diperkecil agar muat dalam satu kolom
+\setlength{\tabcolsep}{2pt} % Merapatkan jarak antar kolom
+\begin{tabularx}{\columnwidth}{lXXX} % Mengikuti lebar satu kolom saja
+\toprule
+\textbf{Karakteristik} & \textbf{Det. (ODE)} & \textbf{Stok. (Gillespie)} & \textbf{Chain Binomial} \\ \midrule
+Metode & Pers. Diferensial & Simulasi Kejadian & Dist. Peluang \\
+Waktu & Kontinu & Kontinu & Diskrit \\
+Hasil & Prediksi Tunggal & Variasi Jalur & Dist. Generasi \\
+Kestabilan & Analisis Eigen & Konvergensi Mean & Ukuran Akhir \\
+Aplikasi & Tren Besar & Analisis Ketidakpastian & Rantai Kecil \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Secara keseluruhan, model deterministik memberikan landasan ambang batas melalui $R_0 = 1,248$, sementara model stokastik Gillespie menunjukkan variabilitas di sekitar rata-rata deterministik tersebut. Model \textit{Chain Binomial} melengkapi analisis dengan memberikan gambaran probabilitas penularan per generasi, yang secara kolektif mengonfirmasi bahwa penyakit cenderung menetap pada kondisi endemik stabil dalam sistem terbuka ini.
+
+\section{Discussion}
+
+\subsection{Temuan Penting}
+Berdasarkan hasil eksplorasi data, pandemi COVID-19 di Indonesia mengalami dua puncak utama, yakni gelombang Delta pada Juli 2021 dan gelombang Omicron pada Februari 2022. Meskipun gelombang Omicron mencatatkan rekor kasus positif harian tertinggi hingga melebihi 60.000 kasus, angka kematian hariannya justru jauh lebih rendah dan lebih terkendali dibandingkan saat gelombang Delta. Temuan ini sejalan dengan kemajuan progres program vaksinasi nasional yang masif, di mana pemberian dosis kedua telah mencapai sekitar 175 juta dosis pada akhir periode pengamatan.
+
+Melalui pemodelan deterministik SIRV, penelitian ini mengestimasi Angka Reproduksi Dasar ($R_0$) sebesar 1,248340. Karena nilai $R_0 > 1$, model secara deterministik memprediksi bahwa penyakit ini tidak akan hilang sepenuhnya dari populasi, melainkan akan terus menyebar dan menuju pada titik kesetimbangan endemik. Temuan ini diperkuat oleh nilai estimasi parameter di mana laju transmisi ($\beta = 0,515955$) terpantau masih jauh lebih besar dibandingkan laju pemulihan ($\gamma = 0,131640$) dan laju vaksinasi ($v = 0,002989$). Akibatnya, tekanan infeksi di dalam populasi masih cukup kuat dan hasil simulasi menunjukkan proporsi terinfeksi ($I$) tidak mencapai angka nol mutlak.
+
+Pendekatan deterministik ini secara komprehensif telah dikonfirmasi dengan hasil analisis stokastik dan \textit{chain binomial}. Melalui simulasi algoritma Gillespie sebanyak 100 \textit{run}, terlihat adanya fluktuasi penularan akibat ketidakpastian interaksi kejadian, namun tren utamanya tetap bergerak di sekitar nilai rata-rata deterministik. Di sisi lain, analisis diskrit \textit{chain binomial} secara efektif memberikan gambaran probabilitas penularan per generasi penyebaran, yang secara kolektif mengonfirmasi bahwa penyakit cenderung menetap pada kondisi endemik stabil dalam sistem yang terbuka ini.
+
+
+\subsection{Batasan}
+Meskipun penelitian ini telah memadukan pendekatan deterministik, stokastik, dan probabilitas diskrit, masih terdapat beberapa batasan krusial. Pertama, model ini mengasumsikan parameter seperti laju transmisi dan vaksinasi bersifat konstan sepanjang waktu, padahal di lapangan tingkat kontak efektif sangat berfluktuasi akibat dinamisnya kebijakan intervensi kesehatan masyarakat seperti \textit{social distancing}. Kedua, pemodelan \textit{chain binomial} dalam penelitian ini mengasumsikan populasi yang tercampur merata (\textit{homogeneous mixing}), di mana setiap individu rentan diasumsikan memiliki peluang kontak yang seragam dengan penderita, tanpa memperhatikan klaster sosial maupun pemisahan geografi. Ketiga, kompartemen vaksinasi ($V$) pada model SIRV ini mengasumsikan bahwa kekebalan bersifat permanen, tanpa memperhitungkan potensi hilangnya kekebalan seiring berjalannya waktu (\textit{waning immunity}).
+
+
+\subsection{Saran}
+Berdasarkan temuan dari ketiga model di atas, penyakit hanya akan benar-benar punah (menuju kesetimbangan bebas penyakit) jika nilai $R_0$ dapat ditekan hingga di bawah angka 1. Oleh karena itu, disarankan bagi pembuat kebijakan untuk terus meningkatkan jangkauan vaksinasi secara proaktif dan mengombinasikannya dengan penerapan intervensi non-farmasi secara ketat guna meminimalkan probabilitas penularan ($\beta$).
+
+Untuk studi selanjutnya, disarankan agar model diperluas menjadi model SIRVS guna mengakomodasi faktor hilangnya kekebalan pasca-vaksinasi maupun pasca-infeksi. Selain itu, penggunaan parameter berbasis fungsi waktu (\textit{time-varying parameters}) sangat direkomendasikan agar dinamika sistem dapat menangkap variabilitas perubahan laju infeksi secara akurat seiring dengan berlakunya kebijakan pelonggaran atau pengetatan mobilitas di masyarakat.
+
+\printbibliography
+
+\subsection*{Lampiran}
+\href{https://drive.google.com/drive/folders/1ikdsio51YxskodAO1FTzknKr8uk5Wzj7?usp=drive_link}{GDRIVE PROYEK 1}
+
+\end{document}
